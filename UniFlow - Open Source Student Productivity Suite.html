@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UniFlow | منصة الطالب الجامعي مفتوحة المصدر</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cairo & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Tone.js for Pomodoro completion sound -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e2e',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #090d16;
+            color: #f1f5f9;
+            font-family: 'Cairo', sans-serif;
+            overflow-x: hidden;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        /* Smooth Tab Transitions */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.25s ease-out;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Glass card effect */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(51, 65, 85, 0.6);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container (Replaces alert) -->
+    <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-40 glass-panel border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <!-- Brand & Badges -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-xl font-extrabold tracking-tight bg-gradient-to-l from-white to-slate-300 bg-clip-text text-transparent">UniFlow</h1>
+                        <span class="px-2 py-0.5 text-[11px] font-mono font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 rounded-full">v1.0.0</span>
+                        <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 rounded-full">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                            MIT Open Source
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 hidden sm:block">منصة الإنتاجية الشاملة للطالب الجامعي — All-in-One Student Suite</p>
+                </div>
+            </div>
+
+            <!-- GitHub Action Link (Placeholder ready for user repo) -->
+            <div class="flex items-center gap-2">
+                <a href="https://github.com/omar0988768-bot" target="_blank" rel="noopener noreferrer"
+                   class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition">
+                    <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                        <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+                    </svg>
+                    <span class="hidden sm:inline font-mono">GitHub</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="border-b border-slate-800/80 bg-slate-900/50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex gap-2 overflow-x-auto py-3 no-scrollbar">
+                <button onclick="switchTab('notes')" id="tab-btn-notes"
+                        class="nav-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition-all bg-indigo-600 text-white shadow-lg shadow-indigo-500/20">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                    <span>1. مُلخص المحاضرات</span>
+                    <span class="text-[11px] font-mono opacity-80 hidden md:inline">Notes Organizer</span>
+                </button>
+                <button onclick="switchTab('tracker')" id="tab-btn-tracker"
+                        class="nav-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition-all bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span>2. لوحة المذاكرة والأهداف</span>
+                    <span class="text-[11px] font-mono opacity-80 hidden md:inline">Student Tracker</span>
+                </button>
+                <button onclick="switchTab('organizer')" id="tab-btn-organizer"
+                        class="nav-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition-all bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+                    </svg>
+                    <span>3. منظم ملفات الجامعة</span>
+                    <span class="text-[11px] font-mono opacity-80 hidden md:inline">UniFile CLI</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ========================================= -->
+        <!-- TOOL 1: AI Lecture Notes Organizer        -->
+        <!-- ========================================= -->
+        <section id="tab-notes" class="tab-content active space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-white">منظم ومُلخص ملاحظات المحاضرات</h2>
+                    <p class="text-sm text-slate-400 mt-1">الصق نص أو تفريغ المحاضرة، وسيقوم النظام بتحويله تلقائياً إلى ملخص Markdown منظم للمراجعة.</p>
+                </div>
+                <button onclick="loadSampleNotes()"
+                        class="self-start sm:self-auto flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-semibold text-cyan-300 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                    تجربة مثال جاهز (Load Example)
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Input Panel -->
+                <div class="glass-panel rounded-2xl p-5 flex flex-col gap-4">
+                    <div class="flex items-center justify-between">
+                        <label for="raw-notes-input" class="text-sm font-bold text-slate-200 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+                            النص الخام للمحاضرة (Raw Notes / Transcript)
+                        </label>
+                        <button onclick="document.getElementById('raw-notes-input').value = '';" class="text-xs text-slate-400 hover:text-rose-400 transition">مسح النص</button>
+                    </div>
+                    <textarea id="raw-notes-input" rows="12"
+                              placeholder="الصق هنا ملاحظاتك أو التفريغ النصي للمحاضرة (بالعربية أو الإنجليزية)..."
+                              class="w-full flex-1 rounded-xl bg-slate-950/80 border border-slate-700/80 p-4 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition resize-none leading-relaxed"></textarea>
+                    <button onclick="generateStructuredNotes()"
+                            class="w-full py-3 px-4 rounded-xl bg-gradient-to-l from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white font-bold text-sm shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-2 transition active:scale-[0.99]">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
+                        </svg>
+                        أداة التنظيم التلقائي (Generate Structured Notes)
+                    </button>
+                </div>
+
+                <!-- Output Panel -->
+                <div class="glass-panel rounded-2xl p-5 flex flex-col gap-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-sm font-bold text-slate-200 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            الملخص المنظم (Markdown Output)
+                        </span>
+                        <div class="flex items-center gap-2">
+                            <button onclick="copyText('markdown-output', 'تم نسخ الـ Markdown بنجاح!')"
+                                    class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                </svg>
+                                نسخ الـ Markdown
+                            </button>
+                            <button onclick="downloadFile('markdown-output', 'lecture_summary.md', 'text/markdown')"
+                                    class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-xs font-semibold text-emerald-300 transition flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                                </svg>
+                                تحميل .md
+                            </button>
+                        </div>
+                    </div>
+                    <textarea id="markdown-output" rows="12" readonly dir="auto"
+                              placeholder="سيظهر الملخص المنظم هنا بصيغة Markdown..."
+                              class="w-full flex-1 rounded-xl bg-slate-950/90 border border-slate-800 p-4 text-xs sm:text-sm font-mono text-emerald-200 placeholder-slate-600 focus:outline-none resize-none leading-relaxed"></textarea>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================= -->
+        <!-- TOOL 2: Student Tracker & Pomodoro        -->
+        <!-- ========================================= -->
+        <section id="tab-tracker" class="tab-content space-y-6">
+            <div>
+                <h2 class="text-2xl font-bold text-white">لوحة تحكم المذاكرة والأهداف</h2>
+                <p class="text-sm text-slate-400 mt-1">مؤقت Pomodoro ذكي، متابعة الفصول الدراسية، وقائمة مهام يومية محفوظة تلقائياً في متصفحك.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Pomodoro Timer (4 cols) -->
+                <div class="lg:col-span-4 glass-panel rounded-2xl p-6 flex flex-col items-center justify-between gap-5">
+                    <div class="w-full flex items-center justify-between">
+                        <h3 class="text-base font-bold text-white">مؤقت التركيز (Pomodoro)</h3>
+                        <div class="flex bg-slate-950 p-1 rounded-lg border border-slate-800 text-xs">
+                            <button onclick="setPomodoroMode('focus')" id="pomo-mode-focus" class="px-2.5 py-1 rounded-md bg-indigo-600 text-white font-semibold transition">تركيز 25د</button>
+                            <button onclick="setPomodoroMode('break')" id="pomo-mode-break" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white font-semibold transition">استراحة 5د</button>
+                        </div>
+                    </div>
+
+                    <!-- Circular Timer Display -->
+                    <div class="relative w-52 h-52 flex items-center justify-center">
+                        <svg class="w-full h-full transform -rotate-90" viewBox="0 0 120 120">
+                            <circle cx="60" cy="60" r="52" stroke="#1e293b" stroke-width="8" fill="none" />
+                            <circle id="pomo-progress-ring" cx="60" cy="60" r="52" stroke="url(#grad)" stroke-width="8" fill="none"
+                                    stroke-linecap="round" stroke-dasharray="326.72" stroke-dashoffset="0" class="transition-all duration-500"/>
+                            <defs>
+                                <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stop-color="#6366f1" />
+                                    <stop offset="100%" stop-color="#06b6d4" />
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                        <div class="absolute flex flex-col items-center">
+                            <span id="pomo-display" class="text-4xl font-mono font-bold text-white tracking-wider">25:00</span>
+                            <span id="pomo-status" class="text-xs text-slate-400 mt-1">جاهز للبدء</span>
+                        </div>
+                    </div>
+
+                    <!-- Controls -->
+                    <div class="w-full flex items-center gap-2">
+                        <button onclick="togglePomodoro()" id="pomo-start-btn"
+                                class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition shadow-lg shadow-indigo-500/20">
+                            بدء (Start)
+                        </button>
+                        <button onclick="resetPomodoro()"
+                                class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-semibold text-sm transition">
+                            إعادة
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Daily Goals Checklist (8 cols) -->
+                <div class="lg:col-span-8 glass-panel rounded-2xl p-6 flex flex-col gap-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-base font-bold text-white">الأهداف والمهام اليومية (Daily Goals)</h3>
+                            <p class="text-xs text-slate-400 mt-0.5">تابع مهام مذاكرتك أو روتينك اليومي بسهولة.</p>
+                        </div>
+                        <span id="goals-counter" class="text-xs font-mono px-2.5 py-1 rounded-full bg-slate-800 text-cyan-300 border border-slate-700">0/0 مكتمل</span>
+                    </div>
+
+                    <form onsubmit="addDailyGoal(event)" class="flex gap-2">
+                        <input id="new-goal-input" type="text" placeholder="أضف مهمة جديدة (مثال: مراجعة الفصل الثالث في التفاضل والتكامل)..."
+                               class="flex-1 rounded-xl bg-slate-950 border border-slate-700 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm transition shrink-0">إضافة</button>
+                    </form>
+
+                    <ul id="daily-goals-list" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+                        <!-- Goals injected by JS -->
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Chapter-by-Chapter Course Tracker -->
+            <div class="glass-panel rounded-2xl p-6 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-white">متابعة الفصول الدراسية (Chapter-by-Chapter Tracker)</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">أضف موادك الجامعية وفصولها لمتابعة نسبة إنجازك قبل الاختبارات.</p>
+                    </div>
+                    <form onsubmit="addSubject(event)" class="flex gap-2 w-full sm:w-auto">
+                        <input id="new-subject-input" type="text" placeholder="اسم المادة الجديدة..."
+                               class="flex-1 sm:w-56 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition shrink-0">+ مادة</button>
+                    </form>
+                </div>
+
+                <div id="courses-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Courses injected by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================= -->
+        <!-- TOOL 3: UniFile Organizer                 -->
+        <!-- ========================================= -->
+        <section id="tab-organizer" class="tab-content space-y-6">
+            <div>
+                <h2 class="text-2xl font-bold text-white">منظم ملفات الجامعة (UniFile Organizer)</h2>
+                <p class="text-sm text-slate-400 mt-1">أداة ذكية تولّد لك هيكل مجلدات مرتب وسكربت Python جاهز للتشغيل على Windows لتنظيم مجلد التنزيلات تلقائياً.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Config Form & Folder Preview (5 cols) -->
+                <div class="lg:col-span-5 space-y-6">
+                    <div class="glass-panel rounded-2xl p-5 space-y-4">
+                        <h3 class="text-sm font-bold text-white border-b border-slate-800 pb-3">إعدادات التنظيم</h3>
+                        
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-2">أسماء المواد الدراسية (مفصولة بفاصلة):</label>
+                            <input id="org-subjects" type="text" oninput="updateOrganizer()"
+                                   value="Calculus, Linear Algebra, Physics, English"
+                                   class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm font-mono text-cyan-300 focus:outline-none focus:border-indigo-500">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-2">الفئات الفرعية داخل كل مادة:</label>
+                            <div class="space-y-2">
+                                <label class="flex items-center gap-2.5 text-sm text-slate-300 cursor-pointer">
+                                    <input type="checkbox" id="cat-lectures" checked onchange="updateOrganizer()" class="w-4 h-4 rounded accent-indigo-500">
+                                    <span>محاضرات (Lectures)</span>
+                                </label>
+                                <label class="flex items-center gap-2.5 text-sm text-slate-300 cursor-pointer">
+                                    <input type="checkbox" id="cat-assignments" checked onchange="updateOrganizer()" class="w-4 h-4 rounded accent-indigo-500">
+                                    <span>واجبات (Assignments)</span>
+                                </label>
+                                <label class="flex items-center gap-2.5 text-sm text-slate-300 cursor-pointer">
+                                    <input type="checkbox" id="cat-exams" checked onchange="updateOrganizer()" class="w-4 h-4 rounded accent-indigo-500">
+                                    <span>امتحانات سابقة (Past_Exams)</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Live Visual Folder Tree -->
+                    <div class="glass-panel rounded-2xl p-5">
+                        <h3 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+                            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+                            </svg>
+                            معاينة هيكل المجلدات (Live Preview)
+                        </h3>
+                        <pre id="folder-tree-preview" dir="ltr" class="bg-slate-950/90 border border-slate-800 rounded-xl p-4 text-xs font-mono text-amber-200/90 overflow-x-auto leading-relaxed"></pre>
+                    </div>
+                </div>
+
+                <!-- Generated Python Script (7 cols) -->
+                <div class="lg:col-span-7 glass-panel rounded-2xl p-5 flex flex-col gap-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded bg-yellow-500/15 text-yellow-300 border border-yellow-500/30 font-mono text-xs font-bold">Python 3</span>
+                            <span class="text-sm font-mono font-bold text-slate-200">unifile_organizer.py</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="copyText('python-script-output', 'تم نسخ سكربت Python بنجاح!')"
+                                    class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+                                نسخ الكود
+                            </button>
+                            <button onclick="downloadFile('python-script-output', 'unifile_organizer.py', 'text/x-python')"
+                                    class="px-3 py-1.5 rounded-lg bg-indigo-600/25 hover:bg-indigo-600/40 border border-indigo-500/40 text-xs font-semibold text-indigo-300 transition">
+                                تحميل السكربت (.py)
+                            </button>
+                        </div>
+                    </div>
+                    <textarea id="python-script-output" dir="ltr" readonly rows="19"
+                              class="w-full flex-1 rounded-xl bg-slate-950 border border-slate-800 p-4 text-xs font-mono text-cyan-200/90 focus:outline-none resize-none leading-relaxed"></textarea>
+                    <p class="text-xs text-slate-400">
+                        <strong class="text-slate-200">طريقة التشغيل على Windows:</strong> ضع ملف <code class="font-mono text-cyan-300">unifile_organizer.py</code> في أي مكان وشغّله بالأمر <code class="font-mono text-emerald-300">python unifile_organizer.py</code> لترتيب ملفات PDF و PPTX و DOCX في مجلد التنزيلات تلقائياً.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800/80 py-4 text-center text-xs text-slate-500">
+        UniFlow v1.0.0 — Open Source Student Productivity Suite • MIT License • Built for students worldwide
+    </footer>
+
+    <script>
+        // ==========================================
+        // Toast Notification System (No alert())
+        // ==========================================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = type === 'success'
+                ? 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200'
+                : 'bg-indigo-950/95 border-indigo-500/50 text-indigo-200';
+            toast.className = `px-4 py-3 rounded-xl border shadow-xl text-sm font-semibold flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0 ${colors}`;
+            toast.innerHTML = `<span>${type === 'success' ? '✓' : 'ℹ'}</span><span>${message}</span>`;
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // ==========================================
+        // Tab Navigation
+        // ==========================================
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+
+            document.querySelectorAll('.nav-tab').forEach(btn => {
+                btn.className = 'nav-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition-all bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white';
+            });
+            const activeBtn = document.getElementById(`tab-btn-${tabId}`);
+            activeBtn.className = 'nav-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition-all bg-indigo-600 text-white shadow-lg shadow-indigo-500/20';
+        }
+
+        // ==========================================
+        // Copy & Download Helpers
+        // ==========================================
+        function copyText(elementId, successMsg) {
+            const el = document.getElementById(elementId);
+            if (!el || !el.value.trim()) {
+                showToast('لا يوجد محتوى لنسخه بعد!', 'info');
+                return;
+            }
+            el.select();
+            el.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast(successMsg);
+            } catch (err) {
+                showToast('تعذر النسخ، يرجى النسخ يدوياً', 'info');
+            }
+        }
+
+        function downloadFile(elementId, filename, mimeType) {
+            const content = document.getElementById(elementId).value;
+            if (!content.trim()) {
+                showToast('لا يوجد محتوى لتحميله بعد!', 'info');
+                return;
+            }
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(`تم تحميل ${filename} بنجاح!`);
+        }
+
+        // ==========================================
+        // TOOL 1: Lecture Notes Organizer
+        // ==========================================
+        function loadSampleNotes() {
+            const sample = `محاضرة التفاضل والتكامل (Calculus) - الاشتقاق وقواعده الأساسية:
+المشتقة تقيس معدل التغير اللحظي للدالة بالنسبة لمتغيرها المستقل.
+تعريف المشتقة باستخدام النهايات: f'(x) = lim(h->0) [f(x+h) - f(x)] / h
+قاعدة القوة (Power Rule): d/dx (x^n) = n * x^(n-1)
+قاعدة الضرب (Product Rule): (u * v)' = u'v + uv'
+قاعدة السلسلة (Chain Rule) تستخدم لاشتقاق الدوال المركبة: dy/dx = dy/du * du/dx
+مثال مهم للامتحان: إذا كانت f(x) = 3x^4 - 5x + 2 فإن المشتقة الأولى f'(x) = 12x^3 - 5
+يجب التمييز بين قابلية الاشتقاق والاستمرارية؛ كل دالة قابلة للاشتقاق تكون مستمرة ولكن العكس ليس صحيحاً دائماً.`;
+            document.getElementById('raw-notes-input').value = sample;
+            generateStructuredNotes();
+        }
+
+        function generateStructuredNotes() {
+            const raw = document.getElementById('raw-notes-input').value.trim();
+            if (!raw) {
+                showToast('الرجاء لصق نص المحاضرة أولاً أو تجربة المثال الجاهز.', 'info');
+                return;
+            }
+
+            const lines = raw.split(/\n+/).map(l => l.trim()).filter(Boolean);
+            const concepts = [];
+            const formulas = [];
+            const questions = [];
+
+            lines.forEach(line => {
+                // Detect formulas/rules via mathematical operators or rule keywords
+                if (/[=^*/]|->|lim|d\/dx|قاعدة|Rule|Formula|Theorem/i.test(line)) {
+                    formulas.push(line);
+                } else {
+                    concepts.push(line);
+                }
+            });
+
+            // Auto-generate smart exam review questions based on extracted lines
+            if (concepts.length > 0) {
+                questions.push(`اشرح بأسلوبك المفهوم الرئيسي الوارد في: "${concepts[0].slice(0, 65)}..."؟`);
+            }
+            if (formulas.length > 0) {
+                questions.push(`اذكر الصيغة الرياضية ومتى نستخدم: "${formulas[0].split(':')[0]}"؟`);
+                if (formulas.length > 1) {
+                    questions.push(`طبّق "${formulas[1].split(':')[0]}" على مثال عددي من اختيارك.`);
+                }
+            }
+            questions.push('ما أبرز الأخطاء الشائعة التي قد يقع فيها الطالب في هذا الدرس أثناء الامتحان؟');
+
+            let md = `# ملخص المحاضرة (UniFlow Structured Notes)\n\n`;
+            md += `## 1. المفاهيم الأساسية (Key Concepts)\n`;
+            if (concepts.length > 0) {
+                concepts.forEach(c => md += `- ${c}\n`);
+            } else {
+                md += `- (لم يتم رصد مفاهيم نصية عامة — راجع قسم القوانين أدناه)\n`;
+            }
+
+            md += `\n## 2. القوانين والمعادلات (Formulas & Rules)\n`;
+            if (formulas.length > 0) {
+                formulas.forEach(f => md += `- \`${f}\`\n`);
+            } else {
+                md += `- لا توجد معادلات أو قواعد رياضية صريحة في النص.\n`;
+            }
+
+            md += `\n## 3. أسئلة مراجعة للامتحان (Exam Review Questions)\n`;
+            questions.forEach((q, i) => md += `${i + 1}. ${q}\n`);
+
+            md += `\n---\n*Generated locally by UniFlow v1.0.0*`;
+
+            document.getElementById('markdown-output').value = md;
+            showToast('تم تنظيم المحاضرة وتحويلها إلى Markdown!');
+        }
+
+        // ==========================================
+        // TOOL 2: Pomodoro & LocalStorage Tracker
+        // ==========================================
+        let pomoMode = 'focus';
+        let pomoTimeLeft = 25 * 60;
+        let pomoTotalTime = 25 * 60;
+        let pomoInterval = null;
+        const RING_CIRCUMFERENCE = 326.72;
+
+        function updatePomodoroDisplay() {
+            const mins = Math.floor(pomoTimeLeft / 60).toString().padStart(2, '0');
+            const secs = (pomoTimeLeft % 60).toString().padStart(2, '0');
+            document.getElementById('pomo-display').textContent = `${mins}:${secs}`;
+            const offset = RING_CIRCUMFERENCE * (1 - pomoTimeLeft / pomoTotalTime);
+            document.getElementById('pomo-progress-ring').style.strokeDashoffset = offset;
+        }
+
+        function setPomodoroMode(mode) {
+            pausePomodoro();
+            pomoMode = mode;
+            pomoTotalTime = mode === 'focus' ? 25 * 60 : 5 * 60;
+            pomoTimeLeft = pomoTotalTime;
+            document.getElementById('pomo-mode-focus').className = mode === 'focus'
+                ? 'px-2.5 py-1 rounded-md bg-indigo-600 text-white font-semibold transition'
+                : 'px-2.5 py-1 rounded-md text-slate-400 hover:text-white font-semibold transition';
+            document.getElementById('pomo-mode-break').className = mode === 'break'
+                ? 'px-2.5 py-1 rounded-md bg-emerald-600 text-white font-semibold transition'
+                : 'px-2.5 py-1 rounded-md text-slate-400 hover:text-white font-semibold transition';
+            document.getElementById('pomo-status').textContent = mode === 'focus' ? 'جاهز لجلسة تركيز' : 'وقت الاستراحة';
+            updatePomodoroDisplay();
+        }
+
+        function togglePomodoro() {
+            if (pomoInterval) {
+                pausePomodoro();
+            } else {
+                startPomodoro();
+            }
+        }
+
+        function startPomodoro() {
+            document.getElementById('pomo-start-btn').textContent = 'إيقاف مؤقت (Pause)';
+            document.getElementById('pomo-status').textContent = pomoMode === 'focus' ? 'جاري التركيز...' : 'استرح الآن...';
+            pomoInterval = setInterval(() => {
+                if (pomoTimeLeft > 0) {
+                    pomoTimeLeft--;
+                    updatePomodoroDisplay();
+                } else {
+                    pausePomodoro();
+                    playCompletionSound();
+                    showToast(pomoMode === 'focus' ? 'انتهت جلسة التركيز! خذ استراحة.' : 'انتهت الاستراحة! لنعد للمذاكرة.');
+                    document.getElementById('pomo-status').textContent = 'اكتمل المؤقت!';
+                }
+            }, 1000);
+        }
+
+        function pausePomodoro() {
+            clearInterval(pomoInterval);
+            pomoInterval = null;
+            document.getElementById('pomo-start-btn').textContent = 'بدء (Start)';
+        }
+
+        function resetPomodoro() {
+            pausePomodoro();
+            pomoTimeLeft = pomoTotalTime;
+            document.getElementById('pomo-status').textContent = 'جاهز للبدء';
+            updatePomodoroDisplay();
+        }
+
+        function playCompletionSound() {
+            try {
+                const synth = new Tone.Synth().toDestination();
+                synth.triggerAttackRelease("C5", "8n");
+                setTimeout(() => synth.triggerAttackRelease("E5", "8n"), 180);
+                setTimeout(() => synth.triggerAttackRelease("G5", "4n"), 360);
+            } catch (e) {
+                // Silent fallback if audio context blocked
+            }
+        }
+
+        // Daily Goals & Courses (persisted in localStorage)
+        let appState = JSON.parse(localStorage.getItem('uniflow_state')) || {
+            goals: [
+                { id: 1, text: 'مراجعة الفصل الأول في التفاضل والتكامل (Calculus)', done: false },
+                { id: 2, text: 'حل تمارين الجبر الخطي (Linear Algebra)', done: true }
+            ],
+            courses: [
+                {
+                    id: 1,
+                    name: 'التفاضل والتكامل (Calculus)',
+                    chapters: [
+                        { id: 101, name: 'Ch 1: Limits & Continuity', done: true },
+                        { id: 102, name: 'Ch 2: Derivatives', done: false }
+                    ]
+                },
+                {
+                    id: 2,
+                    name: 'الجبر الخطي (Linear Algebra)',
+                    chapters: [
+                        { id: 201, name: 'Ch 1: Systems of Equations', done: true },
+                        { id: 202, name: 'Ch 2: Matrices', done: true }
+                    ]
+                }
+            ]
+        };
+
+        function saveState() {
+            localStorage.setItem('uniflow_state', JSON.stringify(appState));
+        }
+
+        function renderGoals() {
+            const list = document.getElementById('daily-goals-list');
+            list.innerHTML = '';
+            const doneCount = appState.goals.filter(g => g.done).length;
+            document.getElementById('goals-counter').textContent = `${doneCount}/${appState.goals.length} مكتمل`;
+
+            if (appState.goals.length === 0) {
+                list.innerHTML = `<li class="text-center text-sm text-slate-500 py-6">لا توجد مهام يومية حالياً. أضف أول هدف لك!</li>`;
+                return;
+            }
+
+            appState.goals.forEach(goal => {
+                const li = document.createElement('li');
+                li.className = 'flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 hover:border-slate-700 transition';
+                li.innerHTML = `
+                    <label class="flex items-center gap-3 flex-1 cursor-pointer">
+                        <input type="checkbox" ${goal.done ? 'checked' : ''} onchange="toggleGoal(${goal.id})" class="w-4 h-4 accent-cyan-500 rounded">
+                        <span class="text-sm ${goal.done ? 'line-through text-slate-500' : 'text-slate-200'}">${goal.text}</span>
+                    </label>
+                    <button onclick="deleteGoal(${goal.id})" class="text-slate-500 hover:text-rose-400 text-xs font-bold px-2 py-1 transition">حذف</button>
+                `;
+                list.appendChild(li);
+            });
+        }
+
+        function addDailyGoal(e) {
+            e.preventDefault();
+            const input = document.getElementById('new-goal-input');
+            const text = input.value.trim();
+            if (!text) return;
+            appState.goals.unshift({ id: Date.now(), text, done: false });
+            input.value = '';
+            saveState();
+            renderGoals();
+        }
+
+        function toggleGoal(id) {
+            const goal = appState.goals.find(g => g.id === id);
+            if (goal) goal.done = !goal.done;
+            saveState();
+            renderGoals();
+        }
+
+        function deleteGoal(id) {
+            appState.goals = appState.goals.filter(g => g.id !== id);
+            saveState();
+            renderGoals();
+        }
+
+        function renderCourses() {
+            const grid = document.getElementById('courses-grid');
+            grid.innerHTML = '';
+            appState.courses.forEach(course => {
+                const total = course.chapters.length;
+                const done = course.chapters.filter(c => c.done).length;
+                const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+
+                const card = document.createElement('div');
+                card.className = 'rounded-xl bg-slate-950/70 border border-slate-800 p-4 flex flex-col gap-3';
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <h4 class="font-bold text-sm text-white">${course.name}</h4>
+                        <button onclick="deleteSubject(${course.id})" class="text-[11px] text-slate-500 hover:text-rose-400 transition">حذف</button>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                            <span>التقدم (${done}/${total})</span>
+                            <span class="font-mono text-cyan-300">${pct}%</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-l from-cyan-500 to-indigo-500 transition-all duration-300" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                    <ul class="space-y-1.5 max-h-36 overflow-y-auto">
+                        ${course.chapters.map(ch => `
+                            <li class="flex items-center justify-between gap-2 text-xs">
+                                <label class="flex items-center gap-2 cursor-pointer flex-1">
+                                    <input type="checkbox" ${ch.done ? 'checked' : ''} onchange="toggleChapter(${course.id}, ${ch.id})" class="w-3.5 h-3.5 accent-indigo-500 rounded">
+                                    <span class="${ch.done ? 'line-through text-slate-500' : 'text-slate-300'}">${ch.name}</span>
+                                </label>
+                                <button onclick="deleteChapter(${course.id}, ${ch.id})" class="text-slate-600 hover:text-rose-400">×</button>
+                            </li>
+                        `).join('')}
+                    </ul>
+                    <form onsubmit="addChapter(event, ${course.id})" class="flex gap-1.5 pt-2 border-t border-slate-800/80">
+                        <input type="text" name="chapterName" placeholder="إضافة فصل..." class="flex-1 rounded-lg bg-slate-900 border border-slate-700/80 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+                        <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-indigo-300">+</button>
+                    </form>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function addSubject(e) {
+            e.preventDefault();
+            const input = document.getElementById('new-subject-input');
+            const name = input.value.trim();
+            if (!name) return;
+            appState.courses.push({ id: Date.now(), name, chapters: [] });
+            input.value = '';
+            saveState();
+            renderCourses();
+        }
+
+        function deleteSubject(id) {
+            appState.courses = appState.courses.filter(c => c.id !== id);
+            saveState();
+            renderCourses();
+        }
+
+        function addChapter(e, courseId) {
+            e.preventDefault();
+            const input = e.target.chapterName;
+            const name = input.value.trim();
+            if (!name) return;
+            const course = appState.courses.find(c => c.id === courseId);
+            if (course) course.chapters.push({ id: Date.now(), name, done: false });
+            saveState();
+            renderCourses();
+        }
+
+        function toggleChapter(courseId, chapterId) {
+            const course = appState.courses.find(c => c.id === courseId);
+            const ch = course?.chapters.find(x => x.id === chapterId);
+            if (ch) ch.done = !ch.done;
+            saveState();
+            renderCourses();
+        }
+
+        function deleteChapter(courseId, chapterId) {
+            const course = appState.courses.find(c => c.id === courseId);
+            if (course) course.chapters = course.chapters.filter(x => x.id !== chapterId);
+            saveState();
+            renderCourses();
+        }
+
+        // ==========================================
+        // TOOL 3: UniFile Organizer Generator
+        // ==========================================
+        function updateOrganizer() {
+            const subjectsRaw = document.getElementById('org-subjects').value;
+            const subjects = subjectsRaw.split(',').map(s => s.trim()).filter(Boolean);
+            const categories = [];
+            if (document.getElementById('cat-lectures').checked) categories.push('Lectures');
+            if (document.getElementById('cat-assignments').checked) categories.push('Assignments');
+            if (document.getElementById('cat-exams').checked) categories.push('Past_Exams');
+
+            // Live Folder Tree
+            let tree = `Downloads/\n└── University/\n`;
+            subjects.forEach((subj, i) => {
+                const isLastSubj = i === subjects.length - 1;
+                const prefix = isLastSubj ? '    └── ' : '    ├── ';
+                const childPrefix = isLastSubj ? '        ' : '    │   ';
+                tree += `${prefix}${subj}/\n`;
+                categories.forEach((cat, j) => {
+                    const catBranch = j === categories.length - 1 ? '└── ' : '├── ';
+                    tree += `${childPrefix}${catBranch}${cat}/\n`;
+                });
+            });
+            document.getElementById('folder-tree-preview').textContent = tree;
+
+            // Python Script Generation
+            const subjectsListPy = JSON.stringify(subjects);
+            const categoriesListPy = JSON.stringify(categories);
+            const pyScript = `"""
+UniFile Organizer - Generated by UniFlow v1.0.0 (MIT License)
+Organizes Windows Downloads folder into structured University subject folders.
+"""
+import os
+import shutil
+from pathlib import Path
+
+DOWNLOADS_DIR = Path.home() / "Downloads"
+BASE_TARGET_DIR = DOWNLOADS_DIR / "University"
+
+SUBJECTS = ${subjectsListPy}
+CATEGORIES = ${categoriesListPy}
+ALLOWED_EXTENSIONS = {".pdf", ".pptx", ".docx", ".doc"}
+
+CATEGORY_KEYWORDS = {
+    "Lectures": ["lec", "lecture", "ch", "chapter", "slide", "notes", "محاضرة"],
+    "Assignments": ["hw", "homework", "assign", "task", "lab", "واجب"],
+    "Past_Exams": ["exam", "mid", "midterm", "final", "quiz", "امتحان", "اختبار"]
+}
+
+def detect_category(filename: str) -> str:
+    lower_name = filename.lower()
+    for cat in CATEGORIES:
+        for kw in CATEGORY_KEYWORDS.get(cat, []):
+            if kw in lower_name:
+                return cat
+    return CATEGORIES[0] if CATEGORIES else "General"
+
+def organize_files():
+    if not DOWNLOADS_DIR.exists():
+        print("Downloads folder not found.")
+        return
+
+    moved_count = 0
+    for item in DOWNLOADS_DIR.iterdir():
+        if item.is_file() and item.suffix.lower() in ALLOWED_EXTENSIONS:
+            lower_name = item.name.lower()
+            for subject in SUBJECTS:
+                if subject.lower().replace(" ", "") in lower_name.replace(" ", ""):
+                    category = detect_category(item.name)
+                    target_folder = BASE_TARGET_DIR / subject / category
+                    target_folder.mkdir(parents=True, exist_ok=True)
+                    shutil.move(str(item), str(target_folder / item.name))
+                    print(f"[MOVED] {item.name} -> University/{subject}/{category}/")
+                    moved_count += 1
+                    break
+
+    print(f"\\nDone! Organized {moved_count} university file(s).")
+
+if __name__ == "__main__":
+    organize_files()
+`;
+            document.getElementById('python-script-output').value = pyScript;
+        }
+
+        // Initialize on load
+        window.onload = function () {
+            updatePomodoroDisplay();
+            renderGoals();
+            renderCourses();
+            updateOrganizer();
+        };
+    </script>
+</body>
+</html>
